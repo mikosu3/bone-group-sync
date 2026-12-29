@@ -1,5 +1,7 @@
 # BoneGroupSync
 
+[![test](https://github.com/mikosu3/bone-group-sync/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/mikosu3/bone-group-sync/actions/workflows/test.yml)
+
 PMXEditorで開いているモデルの「表示枠」と、その中のボーンの並び順を、お手本にする別のモデル(サンプル)と同じ順番に揃えるプラグインです。
 
 下記環境で動作を確認しています。
@@ -73,9 +75,12 @@ Windows標準のC#コンパイラ(C# 5)でビルドするため、開発ツー�
 powershell -ExecutionPolicy Bypass -File build.ps1            # ビルドと並び順のテスト
 powershell -ExecutionPolicy Bypass -File test-host.ps1        # PMXEditorのコピーを起動して確認(先にbuild.ps1が必要)
 powershell -ExecutionPolicy Bypass -File build.ps1 -Install   # テスト後に _plugin\User へ配置
+powershell -ExecutionPolicy Bypass -File test-stub.ps1        # PMXEditorなしで並び順のテストだけを実行
 ```
 
 PMXEditorの場所は `-PmxEditor` で指定する(省略時は `..\PmxEditor_0273`)。
 
 - `Update(pmx, PmxUpdateObject.Node, ...)` は0.2.7.3では何も反映されないので、全体の `Update(pmx)` を使う
 - PMXファイルの読み書きはPMXEditorの外では動かないので、`test-host.ps1` で確認する
+- `main` にプッシュすると、GitHub Actionsが `test-stub.ps1` を実行する。PMXEditorは再配布できないので、APIの代用品(`test/PluginApiStub.cs`)を使う
+- 自動テストの対象は並び順だけで、画面・ファイルの読み書き・配布用dllのビルドは含まない。リリース前に `build.ps1` と `test-host.ps1` を実行する
