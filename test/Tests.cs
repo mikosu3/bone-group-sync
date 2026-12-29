@@ -14,6 +14,11 @@ static class Tests
 
     static int Main(string[] args)
     {
+#if STUB
+        // GitHub Actionsのログで日本語が化けないようにする
+        Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+        B = new StubBuilder();
+#else
         var root = Path.GetFullPath(args[0]);
         AppDomain.CurrentDomain.AssemblyResolve += (s, e) =>
         {
@@ -22,18 +27,26 @@ static class Tests
             return new[] { @"Lib\PEPlugin", @"Lib\System", @"Lib\System\" + bits, @"Lib\SlimDX\" + bits }
                 .Select(d => Path.Combine(root, d, name)).Where(File.Exists).Select(Assembly.LoadFrom).FirstOrDefault();
         };
-        RunAll(root);
+        LoadBuilder(root);
+#endif
+        RunAll();
         Console.WriteLine(failed == 0 ? "すべて成功" : failed + "件失敗");
         return failed == 0 ? 0 : 1;
     }
 
     static IPXPmxBuilder B;
 
-    static void RunAll(string root)
+#if !STUB
+    // Mainに直接書くと、dllの探し方を登録する前にPEPlugin.dllが必要になって落ちる
+    static void LoadBuilder(string root)
     {
         var lib = Assembly.LoadFrom(Path.Combine(root, @"Lib\System\PmxEditorLib.dll"));
         B = (IPXPmxBuilder)Activator.CreateInstance(lib.GetType("PEPlugin.PXPmxBuilder"), true);
+    }
+#endif
 
+    static void RunAll()
+    {
         Test("全く同じにし、余りは枠ごとの余ったボーンへ移す", () =>
         {
             var own = Model("Root:親|上:b,x,a|腕:y,c|他:z");
