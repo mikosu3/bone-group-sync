@@ -1,0 +1,40 @@
+name: release
+
+# GitHubで「Publish release」を押すと、ビルドしたzipをそのリリースに添付し、mainのREADMEのリンクをその版に書き換える
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v7
+      - run: .\test-stub.ps1
+      - run: .\package.ps1 -Tag $env:TAG
+      - run: gh release upload $env:TAG "bin\BoneGroupSync-$env:TAG.zip" --clobber
+      - name: update README link
+        # プレリリースは「最新版」として案内しない
+        if: ${{ !github.event.release.prerelease }}
+        shell: bash
+        run: |
+          git fetch origin main
+          git checkout -B main FETCH_HEAD
+          powershell -ExecutionPolicy Bypass -File update-link.ps1 -Tag "$TAG"
+          git add README.md
+          if git diff --cached --quiet; then echo "README is up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "READMEのリンクを${TAG}に更新"
+          git push origin main

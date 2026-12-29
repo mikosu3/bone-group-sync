@@ -1,6 +1,7 @@
 # Runs the plugin inside a temporary copy of PMXEditor. Run build.ps1 first.
 param(
     [string]$PmxEditor = (Join-Path $PSScriptRoot '..\PmxEditor_0273'),
+    [string]$Plugin = (Join-Path $PSScriptRoot 'bin\BoneGroupSync.dll'),
     [string]$Work = (Join-Path ([IO.Path]::GetTempPath()) ('bgs-' + [guid]::NewGuid()))
 )
 $ErrorActionPreference = 'Stop'
@@ -10,7 +11,7 @@ New-Item -ItemType Directory -Force $Work | Out-Null
 Copy-Item -Recurse $PmxEditor $copy
 $user = Join-Path $copy '_plugin\User'
 New-Item -ItemType Directory -Force $user | Out-Null
-Copy-Item "$PSScriptRoot\bin\BoneGroupSync.dll" $user
+Copy-Item $Plugin $user
 & $csc /nologo /utf8output /codepage:65001 /target:library "/out:$user\HostTest.dll" "/reference:$copy\Lib\PEPlugin\PEPlugin.dll" "/reference:$copy\Lib\SlimDX\x64\SlimDX.dll" "/reference:$user\BoneGroupSync.dll" "$PSScriptRoot\test\HostTest.cs"
 if ($LASTEXITCODE) { throw 'host test build failed' }
 

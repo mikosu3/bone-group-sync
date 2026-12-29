@@ -13,8 +13,11 @@ PMXEditorで開いているモデルの「表示枠」と、その中のボー�
 
 ### インストール
 
-1. PMXEditorのフォルダの中にある `_plugin\User` フォルダに、`BoneGroupSync.dll` を入れてください
-2. PMXEditorを開いている場合は、いったん閉じて起動し直してください
+1. 最新版の [BoneGroupSync-v1.0.0.zip](https://github.com/mikosu3/bone-group-sync/releases/download/v1.0.0/BoneGroupSync-v1.0.0.zip) をダウンロードしてください
+2. ダウンロードしたzipを右クリックして「プロパティ」を開き、下のほうに「許可する」があれば、チェックを入れて「OK」を押してください。これをしないと、PMXEditorがプラグインを読み込めないことがあります
+3. zipを展開してください
+4. PMXEditorのフォルダの中にある `_plugin\User` フォルダに、展開してできた `BoneGroupSync.dll` を入れてください
+5. PMXEditorを開いている場合は、いったん閉じて起動し直してください
 
 ### 並び順を揃える
 
@@ -75,12 +78,23 @@ Windows標準のC#コンパイラ(C# 5)でビルドするため、開発ツー�
 powershell -ExecutionPolicy Bypass -File build.ps1            # ビルドと並び順のテスト
 powershell -ExecutionPolicy Bypass -File test-host.ps1        # PMXEditorのコピーを起動して確認(先にbuild.ps1が必要)
 powershell -ExecutionPolicy Bypass -File build.ps1 -Install   # テスト後に _plugin\User へ配置
-powershell -ExecutionPolicy Bypass -File test-stub.ps1        # PMXEditorなしで並び順のテストだけを実行
+powershell -ExecutionPolicy Bypass -File test-stub.ps1        # PMXEditorなしでビルドと並び順のテスト
 ```
 
 PMXEditorの場所は `-PmxEditor` で指定する(省略時は `..\PmxEditor_0273`)。
 
 - `Update(pmx, PmxUpdateObject.Node, ...)` は0.2.7.3では何も反映されないので、全体の `Update(pmx)` を使う
 - PMXファイルの読み書きはPMXEditorの外では動かないので、`test-host.ps1` で確認する
-- `main` にプッシュすると、GitHub Actionsが `test-stub.ps1` を実行する。PMXEditorは再配布できないので、APIの代用品(`test/PluginApiStub.cs`)を使う
-- 自動テストの対象は並び順だけで、画面・ファイルの読み書き・配布用dllのビルドは含まない。リリース前に `build.ps1` と `test-host.ps1` を実行する
+- `main` にプッシュすると、GitHub Actionsが `test-stub.ps1` を実行する。PMXEditorは再配布できないので、`PEPlugin.dll` の代用品(`test/PluginApiStub.cs`)を使う。プラグインで新しいAPIを使うときは、代用品にも本物と同じ名前・型で追加する
+- 自動テストの対象はビルドと並び順だけで、画面とファイルの読み書きは含まない。リリース前に `build.ps1` と `test-host.ps1` を実行する
+
+### リリース
+
+1. `src/Plugin.cs` の `Version` と `AssemblyVersion` を新しい版にして、`main` にプッシュする
+2. GitHubのReleasesで `v1.0.0` の形のタグを付けて「Publish release」を押す
+3. GitHub Actionsがビルドとテストを行い、`BoneGroupSync-v1.0.0.zip`(dll・README・ライセンス)をそのリリースに添付する。タグと `src/Plugin.cs` の版が違うと失敗し、添付しない
+4. 続けてGitHub Actionsが `main` のREADMEのダウンロードリンクをその版に書き換えてコミットする(プレリリースを除く)。手元では `git pull` で取り込む
+
+## ライセンス
+
+[MIT License](https://github.com/mikosu3/bone-group-sync/blob/main/LICENSE)
